@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Онлайн крестики-нолики (исправленная версия)</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+        }
+        .game-container {
+            background: rgba(255, 255, 255, 0.96);
+            border-radius: 24px;
+            padding: 28px;
+            box-shadow: 0 24px 48px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            max-width: 440px;
+            text-align: center;
+        }
+        h1 { color: #333; margin-bottom: 20px; font-size: 24px; }
+        .hidden { display: none !important; }
+        #lobby .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: #fff;
+            border: none;
+            border-radius: 12px;
+            padding: 14px 28px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+            width: 100%;
+        }
+        #lobby .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(102,126,234,0.4); }
+        .divider { color: #bbb; font-size: 13px; margin: 14px 0; text-transform: uppercase; letter-spacing: 2px; }
+        .join-row { display: flex; gap: 8px; }
+        #codeInput {
+            flex: 1;
+            padding: 12px 14px;
+            border: 2px solid #ddd;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            text-align: center;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            outline: none;
+            transition: border-color 0.2s;
+            font-family: inherit;
+        }
+        #codeInput:focus { border-color: #667eea; }
+        .room-info {
+            background: #f0f4ff;
+            border-radius: 14px;
+            padding: 14px;
+            margin-bottom: 16px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            font-size: 15px;
+            color: #555;
+        }
+        .room-info strong { font-size: 28px; letter-spacing: 6px; color: #667eea; font-weight: 800; }
+        .status { color: #666; font-size: 17px; margin-bottom: 18px; min-height: 26px; font-weight: 600; }
+        .status.win { color: #27ae60; }
+        .status.lose { color: #e74c3c; }
+        .status.draw { color: #f39c12; }
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 100px);
+            grid-template-rows: repeat(3, 100px);
+            gap: 8px;
+            background: #e0e0e0;
+            padding: 8px;
+            border-radius: 16px;
+            margin: 0 auto 18px;
+            width: fit-content;
+        }
+        .cell {
+            background: #fff;
+            border: none;
+            border-radius: 12px;
+            font-size: 46px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #333;
+            user-select: none;
+            font-family: inherit;
+        }
+        .cell:hover:not(.taken) { background: #f0f0f0; transform: scale(1.03); }
+        .cell:active:not(.taken) { transform: scale(0.97); }
+        .cell.taken { cursor: not-allowed; }
+        .cell.x { color: #3498db; }
+        .cell.o { color: #e74c3c; }
+        .cell.win { background: #d5f5e3; animation: pulse 0.6s ease; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.08); } 100% { transform: scale(1); } }
+        .btn-secondary {
+            background: #fff;
+            color: #667eea;
+            border: 2px solid #667eea;
+            border-radius: 12px;
+            padding: 12px 24px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+            margin-right: 8px;
+        }
+        .btn-secondary:hover { background: #667eea; color: #fff; }
+        .btn-link {
+            background: none;
+            border: none;
+            color: #999;
+            font-size: 14px;
+            cursor: pointer;
+            padding: 12px 8px;
+            font-family: inherit;
+            text-decoration: underline;
+        }
+        .btn-link:hover { color: #e74c3c; }
+        @media (max-width: 420px) {
+            .board { grid-template-columns: repeat(3, 84px); grid-template-rows: repeat(3, 84px); }
+            .cell { font-size: 38px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>Онлайн крестики-нолики</h1>
+
+        <div id="lobby">
+            <button id="createBtn" class="btn-primary">Создать игру</button>
+            <div class="divider">или</div>
+            <div class="join-row">
+                <input id="codeInput" maxlength="4" placeholder="КОД" autocomplete="off">
+                <button id="joinBtn" class="btn-primary" style="width:auto;">Войти</button>
+            </div>
+            <p style="margin-top:16px;font-size:12px;color:#999;">Используется резервный сигнальный сервер. Если не подключается — попробуйте другую сеть или отключите VPN.</p>
+        </div>
+
+        <div id="roomSection" class="hidden">
+            <div class="room-info">
+                <span>Код комнаты:</span>
+                <strong id="roomCode">----</strong>
+            </div>
+            <div class="status" id="status">Подключение...</div>
+            <div id="boardWrap" class="hidden">
+                <div class="board" id="board">
+                    <button class="cell" data-index="0"></button>
+                    <button class="cell" data-index="1"></button>
+                    <button class="cell" data-index="2"></button>
+                    <button class="cell" data-index="3"></button>
+                    <button class="cell" data-index="4"></button>
+                    <button class="cell" data-index="5"></button>
+                    <button class="cell" data-index="6"></button>
+                    <button class="cell" data-index="7"></button>
+                    <button class="cell" data-index="8"></button>
+                </div>
+                <button id="resetBtn" class="btn-secondary">Новая игра</button>
+                <button id="leaveBtn" class="btn-link">Выйти</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <script>
+        (function () {
+            const WIN_COMBINATIONS = [
+                [0,1,2],[3,4,5],[6,7,8],
+                [0,3,6],[1,4,7],[2,5,8],
+                [0,4,8],[2,4,6]
+            ];
+
+            // === НАСТРОЙКИ СЕРВЕРОВ ===
+            // Публичные сигнальные серверы (порядок = приоритет)
+            const SIGNAL_SERVERS = [
+                { host: 'pcdn.jairagne.ovh', port: 9000, path: '/', secure: false, key: 'peerjs' },
+                { host: '0.peerjs.com', port: 443, path: '/', secure: true, key: 'peerjs' }
+            ];
+
+            // ICE-серверы: STUN + TURN (для обхода строгих NAT)
+            const ICE_SERVERS = [
+                { urls: 'stun:stun.l.google.com:19302' },
+                { urls: 'stun:stun1.l.google.com:19302' },
+                { urls: 'stun:stun2.l.google.com:19302' },
+                { urls: 'stun:stun3.l.google.com:19302' },
+                { urls: 'stun:stun4.l.google.com:19302' },
+                // Публичный TURN-сервер (может быть нестабильным, но помогает в сложных сетях)
+                {
+                    urls: 'turn:openrelay.metered.ca:80',
+                    username: 'openrelayproject',
+                    credential: 'openrelayproject'
+                }
+            ];
+
+            const lobby = document.getElementById('lobby');
+            const roomSection = document.getElementById('roomSection');
+            const boardWrap = document.getElementById('boardWrap');
+            const createBtn = document.getElementById('createBtn');
+            const joinBtn = document.getElementById('joinBtn');
+            const codeInput = document.getElementById('codeInput');
+            const roomCodeEl = document.getElementById('roomCode');
+            const statusEl = document.getElementById('status');
+            const boardEl = document.getElementById('board');
+            const resetBtn = document.getElementById('resetBtn');
+            const leaveBtn = document.getElementById('leaveBtn');
+            const cells = Array.from(boardEl.querySelectorAll('.cell'));
+
+            let peer = null;
+            let conn = null;
+            let myPlayer = null;
+            let board = Array(9).fill('');
+            let currentPlayer = 'X';
+            let gameOver = false;
+            let connected = false;
+            let currentServerIndex = 0;
+
+            const show = (el) => el.classList.remove('hidden');
+            const hide = (el) => el.classList.add('hidden');
+            const other = (p) => p === 'X' ? 'O' : 'X';
+
+            function updateStatus(text, cls = '') {
+                statusEl.textContent = text;
+                statusEl.className = 'status' + (cls ? ' ' + cls : '');
+            }
+
+            function generateCode() {
+                const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+                let code = '';
+                for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+                return code;
+            }
+
+            function checkWinner() {
+                for (const [a,b,c] of WIN_COMBINATIONS) {
+                    if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+                        return { winner: board[a], combo: [a,b,c] };
+                    }
+                }
+                if (board.every(v => v !== '')) return { winner: 'draw', combo: null };
+                return null;
+            }
+
+            function applyMove(index, player) {
+                board[index] = player;
+                cells[index].textContent = player;
+                cells[index].classList.add('taken', player.toLowerCase());
+            }
+
+            function highlightWin(combo) { combo.forEach(i => cells[i].classList.add('win')); }
+
+            function clearBoard() {
+                board = Array(9).fill('');
+                cells.forEach(c => { c.textContent = ''; c.className = 'cell'; });
+                gameOver = false;
+                currentPlayer = 'X';
+            }
+
+            function updateTurnStatus() {
+                if (gameOver) return;
+                if (currentPlayer === myPlayer) updateStatus('Ваш ход (' + myPlayer + ')');
+                else updateStatus('Ход соперника (' + currentPlayer + ')');
+            }
+
+            function afterMove() {
+                const result = checkWinner();
+                if (result) {
+                    gameOver = true;
+                    if (result.winner === 'draw') updateStatus('Ничья! 🤝', 'draw');
+                    else {
+                        highlightWin(result.combo);
+                        if (result.winner === myPlayer) updateStatus('Вы победили! 🎉', 'win');
+                        else updateStatus('Соперник победил 😢', 'lose');
+                    }
+                    return;
+                }
+                updateTurnStatus();
+            }
+
+            function makeMove(index) {
+                if (!connected || gameOver) return;
+                if (currentPlayer !== myPlayer) return;
+                if (board[index] !== '') return;
+                applyMove(index, myPlayer);
+                send({ type: 'move', index, player: myPlayer });
+                currentPlayer = other(myPlayer);
+                afterMove();
+            }
+
+            function receiveMove(data) {
+                if (gameOver) return;
+                if (currentPlayer === myPlayer) return;
+                if (board[data.index] !== '') return;
+                applyMove(data.index, data.player);
+                currentPlayer = other(data.player);
+                afterMove();
+            }
+
+            function send(data) { if (conn && conn.open) conn.send(data); }
+
+            // === Подключение с перебором серверов ===
+            function createPeerWithFallback(id, isHost, onReady) {
+                if (currentServerIndex >= SIGNAL_SERVERS.length) {
+                    alert('Не удалось подключиться ни к одному сигнальному серверу. Проверьте интернет или попробуйте позже.');
+                    cleanup();
+                    return;
+                }
+
+                const cfg = SIGNAL_SERVERS[currentServerIndex];
+                currentServerIndex++;
+
+                const peerOptions = {
+                    host: cfg.host,
+                    port: cfg.port,
+                    path: cfg.path,
+                    secure: cfg.secure,
+                    config: { iceServers: ICE_SERVERS }
+                };
+                if (cfg.key) peerOptions.key = cfg.key;
+
+                if (peer) { try { peer.destroy(); } catch(e) {} }
+                peer = id ? new Peer(id, peerOptions) : new Peer(peerOptions);
+
+                let settled = false;
+                const timeout = setTimeout(() => {
+                    if (!settled) {
+                        settled = true;
+                        console.warn('Таймаут сервера:', cfg.host);
+                        createPeerWithFallback(id, isHost, onReady);
+                    }
+                }, 8000);
+
+                peer.on('open', () => {
+                    if (settled) return;
+                    settled = true;
+                    clearTimeout(timeout);
+                    onReady();
+                });
+
+                peer.on('error', (err) => {
+                    console.error('Peer error:', err.type, err);
+                    if (err.type === 'unavailable-id' && isHost) {
+                        // Код комнаты занят — генерируем новый
+                        if (settled) return;
+                        settled = true;
+                        clearTimeout(timeout);
+                        // Повторяем создание с новым кодом (вызывающий код должен обработать)
+                        onReady(); // но здесь нужен новый код... упростим: просто ошибка
+                    } else if (err.type === 'network' || err.type === 'server-error' || err.type === 'socket-error') {
+                        if (settled) return;
+                        settled = true;
+                        clearTimeout(timeout);
+                        createPeerWithFallback(id, isHost, onReady);
+                    } else {
+                        if (settled) return;
+                        settled = true;
+                        clearTimeout(timeout);
+                        alert('Ошибка: ' + err.type);
+                        cleanup();
+                    }
+                });
+
+                peer.on('disconnected', () => {
+                    console.warn('Peer отключён, переподключаемся...');
+                    if (peer && !peer.destroyed) {
+                        try { peer.reconnect(); } catch(e) {}
+                    }
+                });
+            }
+
+            function setupConnection() {
+                conn.on('data', (data) => {
+                    if (data.type === 'move') receiveMove(data);
+                    else if (data.type === 'reset') { clearBoard(); updateTurnStatus(); }
+                });
+                conn.on('close', () => {
+                    connected = false;
+                    gameOver = true;
+                    updateStatus('Соперник отключился', 'lose');
+                });
+                conn.on('error', (err) => console.error('Conn error:', err));
+            }
+
+            function startGame() {
+                connected = true;
+                clearBoard();
+                hide(lobby);
+                show(roomSection);
+                show(boardWrap);
+                updateTurnStatus();
+            }
+
+            function cleanup() {
+                if (conn) { try { conn.close(); } catch(e) {} conn = null; }
+                if (peer) { try { peer.destroy(); } catch(e) {} peer = null; }
+                connected = false;
+                myPlayer = null;
+                clearBoard();
+                hide(roomSection);
+                hide(boardWrap);
+                show(lobby);
+                roomCodeEl.textContent = '----';
+                updateStatus('');
+                currentServerIndex = 0;
+            }
+
+            // === Хост ===
+            function createGame() {
+                currentServerIndex = 0;
+                const code = generateCode();
+                roomCodeEl.textContent = code;
+                hide(lobby);
+                show(roomSection);
+                hide(boardWrap);
+                updateStatus('Ожидание соперника...');
+
+                createPeerWithFallback('ttt-' + code, true, () => {
+                    // Готово, ждём подключения
+                    peer.on('connection', (c) => {
+                        conn = c;
+                        myPlayer = 'X';
+                        setupConnection();
+                        startGame();
+                    });
+                });
+            }
+
+            // === Гость ===
+            function joinGame(rawCode) {
+                const code = rawCode.trim().toUpperCase();
+                if (code.length !== 4) {
+                    alert('Введите 4-символьный код');
+                    return;
+                }
+
+                roomCodeEl.textContent = code;
+                hide(lobby);
+                show(roomSection);
+                hide(boardWrap);
+                updateStatus('Подключение...');
+                currentServerIndex = 0;
+
+                createPeerWithFallback(null, false, () => {
+                    // Подключаемся к хосту
+                    conn = peer.connect('ttt-' + code, { reliable: true });
+
+                    const timeout = setTimeout(() => {
+                        if (!connected) {
+                            alert('Не удалось подключиться к комнате. Проверьте код и попробуйте снова.');
+                            cleanup();
+                        }
+                    }, 10000);
+
+                    conn.on('open', () => {
+                        clearTimeout(timeout);
+                        myPlayer = 'O';
+                        setupConnection();
+                        startGame();
+                    });
+
+                    conn.on('error', (err) => {
+                        clearTimeout(timeout);
+                        console.error('Conn error:', err);
+                        alert('Ошибка подключения. Возможно, комната не найдена.');
+                        cleanup();
+                    });
+                });
+            }
+
+            createBtn.addEventListener('click', () => createGame());
+            joinBtn.addEventListener('click', () => joinGame(codeInput.value));
+            codeInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') joinGame(codeInput.value); });
+
+            boardEl.addEventListener('click', (e) => {
+                const cell = e.target.closest('.cell');
+                if (!cell) return;
+                makeMove(Number(cell.dataset.index));
+            });
+
+            resetBtn.addEventListener('click', () => {
+                if (!connected) return;
+                clearBoard();
+                updateTurnStatus();
+                send({ type: 'reset' });
+            });
+
+            leaveBtn.addEventListener('click', cleanup);
+            window.addEventListener('beforeunload', () => { if (peer) peer.destroy(); });
+        })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clicker v2</title>
+<style>
+  * { box-sizing: border-box; }
+
+  :root {
+    --bg1: #22335c;
+    --bg2: #0a0e17;
+    --accent: #3b82f6;
+    --accent2: #6ee7ff;
+    --text: #eaf2ff;
+    --muted: #8fa3c4;
+    --card: rgba(255,255,255,.05);
+    --border: rgba(255,255,255,.1);
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: radial-gradient(circle at 50% -20%, var(--bg1) 0%, var(--bg2) 60%);
+    color: var(--text);
+    display: flex;
+    justify-content: center;
+    padding: 24px;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: background .4s ease;
+  }
+
+  .game {
+    width: 100%;
+    max-width: 1080px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  header { text-align: center; }
+
+  .title {
+    font-size: 1.1rem;
+    font-weight: 800;
+    letter-spacing: 2px;
+    color: var(--accent2);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+  }
+
+  .score {
+    font-size: clamp(2rem, 8vw, 3.6rem);
+    font-weight: 800;
+    line-height: 1;
+    background: linear-gradient(180deg, var(--accent2), var(--accent));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 18px color-mix(in srgb, var(--accent) 55%, transparent));
+    transition: transform .1s ease;
+  }
+  .score.bump { transform: scale(1.08); }
+
+  .sub {
+    margin-top: 8px;
+    font-size: .92rem;
+    color: var(--muted);
+  }
+
+  .stats {
+    display: flex;
+    justify-content: center;
+    gap: 18px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+    font-size: .85rem;
+    color: var(--muted);
+  }
+  .stats b { color: var(--accent2); }
+
+  main {
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: 24px;
+    align-items: start;
+  }
+
+  .click-area {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 300px;
+  }
+
+  .click-btn {
+    width: 200px;
+    height: 200px;
+    border-radius: 50%;
+    border: none;
+    cursor: pointer;
+    background: radial-gradient(circle at 35% 30%, var(--accent2), var(--accent) 55%, color-mix(in srgb, var(--accent) 70%, #000) 100%);
+    color: #04121f;
+    font-weight: 800;
+    font-size: 1.4rem;
+    letter-spacing: 3px;
+    box-shadow: 0 0 45px color-mix(in srgb, var(--accent) 60%, transparent),
+                inset 0 -10px 24px rgba(0,0,0,.35);
+    transition: transform .08s ease, box-shadow .2s ease;
+  }
+  .click-btn:active {
+    transform: scale(.93);
+    box-shadow: 0 0 70px color-mix(in srgb, var(--accent2) 95%, transparent),
+                inset 0 -6px 18px rgba(0,0,0,.35);
+  }
+
+  .float {
+    position: absolute;
+    pointer-events: none;
+    font-weight: 800;
+    font-size: 1.2rem;
+    color: var(--accent2);
+    text-shadow: 0 0 12px color-mix(in srgb, var(--accent2) 90%, transparent);
+    animation: floatUp .8s ease-out forwards;
+  }
+  @keyframes floatUp {
+    to { transform: translateY(-80px) scale(1.35); opacity: 0; }
+  }
+
+  .tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .tab {
+    flex: 1;
+    padding: 9px 6px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--muted);
+    font-weight: 700;
+    font-size: .82rem;
+    cursor: pointer;
+    transition: all .15s;
+    text-align: center;
+  }
+  .tab:hover { background: rgba(255,255,255,.1); }
+  .tab.active {
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    color: #04121f;
+    border-color: transparent;
+  }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .shop {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: 560px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+  .shop::-webkit-scrollbar { width: 6px; }
+  .shop::-webkit-scrollbar-thumb { background: var(--border); border-radius: 6px; }
+
+  .shop-title {
+    font-size: .78rem;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--muted);
+    margin: 6px 0 2px;
+  }
+
+  .buy-buttons {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 4px;
+  }
+  .buy-amount {
+    flex: 1 1 auto;
+    min-width: 44px;
+    padding: 7px 4px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--muted);
+    font-weight: 700;
+    font-size: .76rem;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .buy-amount:hover { background: rgba(255,255,255,.1); }
+  .buy-amount.active {
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    color: #04121f;
+    border-color: transparent;
+  }
+
+  .upgrade {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 14px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    cursor: pointer;
+    transition: background .15s, transform .15s, border-color .15s;
+  }
+  .upgrade:hover:not(.disabled) {
+    background: rgba(255,255,255,.1);
+    border-color: color-mix(in srgb, var(--accent2) 50%, transparent);
+    transform: translateX(4px);
+  }
+  .upgrade.disabled { opacity: .45; cursor: not-allowed; }
+  .upgrade.maxed {
+    cursor: default;
+    border-color: color-mix(in srgb, var(--accent2) 60%, transparent);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 25%, transparent), color-mix(in srgb, var(--accent2) 12%, transparent));
+  }
+  .upgrade.maxed:hover { transform: none; }
+
+  .u-name { font-weight: 700; font-size: .96rem; }
+  .u-desc { font-size: .78rem; color: var(--muted); margin-top: 3px; }
+  .u-right { text-align: right; white-space: nowrap; }
+  .u-cost { font-weight: 700; color: #ffd76e; font-size: .9rem; }
+  .u-lvl  { font-size: .74rem; color: var(--muted); margin-top: 3px; }
+  .u-max  { color: var(--accent2); font-weight: 700; }
+
+  .egg {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    cursor: pointer;
+    transition: background .15s, transform .15s, border-color .15s;
+  }
+  .egg:hover:not(.disabled) {
+    background: rgba(255,255,255,.1);
+    transform: translateX(4px);
+  }
+  .egg.disabled { opacity: .45; cursor: not-allowed; }
+  .egg-icon { font-size: 1.8rem; margin-right: 8px; }
+  .egg-left { display: flex; align-items: center; gap: 6px; }
+  .egg-name { font-weight: 700; font-size: .94rem; }
+  .egg-desc { font-size: .75rem; color: var(--muted); margin-top: 2px; }
+  .egg-cost { font-weight: 700; color: #ffd76e; font-size: .88rem; white-space: nowrap; text-align: right; }
+  .egg-cost small { display: block; color: var(--muted); font-size: .7rem; font-weight: 600; margin-top: 2px; }
+
+  .inv-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .pet {
+    padding: 10px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    position: relative;
+  }
+  .pet .pet-icon { font-size: 1.6rem; }
+  .pet .pet-name { font-weight: 700; font-size: .85rem; }
+  .pet .pet-bonus { font-size: .74rem; color: var(--accent2); font-weight: 700; }
+  .pet .pet-rarity { font-size: .68rem; color: var(--muted); }
+  .pet.common   { border-color: #6b7280; }
+  .pet.uncommon { border-color: #22c55e; }
+  .pet.rare     { border-color: #3b82f6; }
+  .pet.epic     { border-color: #a855f7; }
+  .pet.legendary{ border-color: #f59e0b; box-shadow: 0 0 12px rgba(245,158,11,.4); }
+  .pet.mythic   { border-color: #ff3b3b; box-shadow: 0 0 14px rgba(255,59,59,.5); }
+
+  .inv-empty {
+    text-align: center;
+    color: var(--muted);
+    font-size: .85rem;
+    padding: 20px;
+  }
+
+  .inv-summary {
+    text-align: center;
+    font-size: .82rem;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .inv-summary b { color: var(--accent2); }
+
+  .rebirth-box {
+    background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 25%, transparent), color-mix(in srgb, var(--accent2) 12%, transparent));
+    border: 1px solid color-mix(in srgb, var(--accent2) 40%, transparent);
+    border-radius: 16px;
+    padding: 16px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .rebirth-title { font-weight: 800; font-size: 1.05rem; color: var(--accent2); }
+  .rebirth-info { font-size: .82rem; color: var(--muted); line-height: 1.5; }
+  .rebirth-info b { color: var(--text); }
+
+  .rebirth-btn {
+    border: none;
+    border-radius: 12px;
+    padding: 12px;
+    font-weight: 800;
+    font-size: .95rem;
+    cursor: pointer;
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    color: #04121f;
+    transition: transform .12s ease, opacity .2s;
+  }
+  .rebirth-btn:active:not(:disabled) { transform: scale(.96); }
+  .rebirth-btn:disabled {
+    opacity: .35;
+    cursor: not-allowed;
+    background: var(--card);
+    color: var(--muted);
+  }
+
+  .progress-bar {
+    height: 8px;
+    border-radius: 8px;
+    background: rgba(255,255,255,.08);
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transition: width .25s ease;
+  }
+
+  .themes {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 6px;
+  }
+  .theme-dot {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,.2);
+    cursor: pointer;
+    transition: transform .15s, border-color .15s;
+  }
+  .theme-dot:hover { transform: scale(1.12); }
+  .theme-dot.active { border-color: #fff; box-shadow: 0 0 12px rgba(255,255,255,.6); }
+
+  footer {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  #resetBtn, #cheatBtn {
+    background: transparent;
+    border: 1px solid rgba(255,255,255,.15);
+    color: var(--muted);
+    padding: 8px 16px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: .82rem;
+    transition: all .15s;
+  }
+  #resetBtn:hover { color: #ff8a8a; border-color: rgba(255,138,138,.5); }
+  #cheatBtn:hover { color: var(--accent2); border-color: color-mix(in srgb, var(--accent2) 50%, transparent); }
+
+  /* ===== ЧИТ-ПАНЕЛЬ ===== */
+  .cheat-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.6);
+    backdrop-filter: blur(4px);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+    padding: 20px;
+  }
+  .cheat-overlay.open { display: flex; }
+
+  .cheat-panel {
+    background: #10182a;
+    border: 1px solid color-mix(in srgb, var(--accent2) 40%, transparent);
+    border-radius: 18px;
+    padding: 20px;
+    width: 100%;
+    max-width: 460px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 20px 60px rgba(0,0,0,.6);
+  }
+  .cheat-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+  .cheat-title {
+    font-weight: 800;
+    font-size: 1.1rem;
+    color: var(--accent2);
+  }
+  .cheat-close {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    font-size: 1.4rem;
+    cursor: pointer;
+    line-height: 1;
+  }
+  .cheat-close:hover { color: #ff8a8a; }
+
+  .cheat-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .cheat-row label {
+    font-size: .78rem;
+    color: var(--muted);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .cheat-row input {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,.05);
+    color: var(--text);
+    font-size: .95rem;
+    font-family: inherit;
+  }
+  .cheat-row input:focus {
+    outline: none;
+    border-color: var(--accent2);
+  }
+
+  .cheat-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .cheat-action {
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    font-weight: 700;
+    font-size: .82rem;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .cheat-action:hover {
+    background: rgba(255,255,255,.1);
+    border-color: var(--accent2);
+  }
+  .cheat-action.danger {
+    border-color: rgba(255,138,138,.4);
+    color: #ff8a8a;
+  }
+  .cheat-action.danger:hover {
+    background: rgba(255,138,138,.12);
+    border-color: #ff8a8a;
+  }
+
+  .cheat-section {
+    font-size: .72rem;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--muted);
+    margin: 16px 0 8px;
+    border-top: 1px solid var(--border);
+    padding-top: 14px;
+  }
+  .cheat-section:first-of-type { border-top: none; margin-top: 0; padding-top: 0; }
+
+  @media (max-width: 820px) {
+    main { grid-template-columns: 1fr; gap: 18px; }
+    .click-area { min-height: 240px; }
+    .click-btn { width: 170px; height: 170px; font-size: 1.2rem; }
+    .shop { max-height: 420px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="game">
+  <header>
+    <div class="title">Clicker v2</div>
+    <div class="score" id="score">0</div>
+    <div class="sub" id="sub">за клик: 1 · в секунду: 0</div>
+    <div class="stats">
+      <span>Нажатий: <b id="totalClicks">0</b></span>
+      <span>Кликов за раз: <b id="multiClick">×1</b></span>
+      <span>Перерождений: <b id="rebirthLvl">0</b></span>
+      <span>Множитель: <b id="rebirthMult">×1</b></span>
+      <span>Бонус питомцев: <b id="petBonus">+0%</b></span>
+    </div>
+  </header>
+
+  <main>
+    <div class="click-area" id="clickArea">
+      <button class="click-btn" id="clickBtn">КЛИК</button>
+    </div>
+
+    <aside>
+      <div class="tabs">
+        <button class="tab active" data-tab="shopTab">Улучшения</button>
+        <button class="tab" data-tab="eggTab">Яйца</button>
+        <button class="tab" data-tab="invTab">Инвентарь</button>
+      </div>
+
+      <div class="panel active" id="shopTab">
+        <div class="shop-title">Покупать сразу</div>
+        <div class="buy-buttons" id="buyButtons"></div>
+        <div class="shop-title">Улучшения</div>
+        <div class="shop" id="shop"></div>
+      </div>
+
+      <div class="panel" id="eggTab">
+        <div class="shop-title">Открывать яйца сразу</div>
+        <div class="buy-buttons" id="eggBuyButtons"></div>
+        <div class="shop-title">Магазин яиц</div>
+        <div class="shop" id="eggs"></div>
+      </div>
+
+      <div class="panel" id="invTab">
+        <div class="inv-summary" id="invSummary"></div>
+        <div class="shop" id="inventory"></div>
+      </div>
+    </aside>
+  </main>
+
+  <div class="rebirth-box">
+    <div class="rebirth-title">✨ Перерождение <span id="rbLevelLabel"></span></div>
+    <div class="progress-bar"><div class="progress-fill" id="rbFill"></div></div>
+    <div class="rebirth-info" id="rbInfo"></div>
+    <div class="buy-buttons" id="rbAmountButtons"></div>
+    <button class="rebirth-btn" id="rbBtn">Переродиться</button>
+  </div>
+
+  <footer>
+    <div class="themes" id="themes"></div>
+    <button id="cheatBtn">⚙ Чит-панель</button>
+    <button id="resetBtn">Сбросить прогресс</button>
+  </footer>
+</div>
+
+<!-- ЧИТ-ПАНЕЛЬ -->
+<div class="cheat-overlay" id="cheatOverlay">
+  <div class="cheat-panel">
+    <div class="cheat-header">
+      <div class="cheat-title">⚙ Чит-панель</div>
+      <button class="cheat-close" id="cheatClose">✕</button>
+    </div>
+
+    <div class="cheat-section">Очки и ресурсы</div>
+    <div class="cheat-row">
+      <label>Очки (score)</label>
+      <input type="number" id="cheatScore" placeholder="например 1000000">
+    </div>
+    <div class="cheat-actions">
+      <button class="cheat-action" id="cheatSetScore">Установить очки</button>
+      <button class="cheat-action" id="cheatAddScore">+1 000 000 очков</button>
+      <button class="cheat-action" id="cheatAddClicks">+10 000 нажатий</button>
+      <button class="cheat-action" id="cheatZeroScore">Обнулить очки</button>
+    </div>
+
+    <div class="cheat-section">Уровни улучшений</div>
+    <div class="cheat-row">
+      <label>Уровень «Сила клика»</label>
+      <input type="number" id="cheatPower" min="0" placeholder="0">
+    </div>
+    <div class="cheat-actions">
+      <button class="cheat-action" id="cheatSetPower">Установить</button>
+      <button class="cheat-action" id="cheatMaxAll">Макс. всё (кроме multi)</button>
+    </div>
+
+    <div class="cheat-section">Перерождения</div>
+    <div class="cheat-row">
+      <label>Кол-во перерождений (0–100)</label>
+      <input type="number" id="cheatRebirths" min="0" max="100" placeholder="0">
+    </div>
+    <div class="cheat-actions">
+      <button class="cheat-action" id="cheatSetRebirths">Установить</button>
+      <button class="cheat-action" id="cheatMaxRebirths">Макс. (100)</button>
+    </div>
+
+    <div class="cheat-section">Питомцы</div>
+    <div class="cheat-actions">
+      <button class="cheat-action" id="cheatGiveAllPets">Выдать всех питомцев</button>
+      <button class="cheat-action danger" id="cheatClearPets">Очистить инвентарь</button>
+    </div>
+
+    <div class="cheat-section">Прочее</div>
+    <div class="cheat-actions">
+      <button class="cheat-action danger" id="cheatFullReset">Полный сброс</button>
+      <button class="cheat-action" id="cheatSaveNow">Сохранить сейчас</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ================= КОНФИГ =================
+  const MAX_REBIRTHS = 100;
+  const BUY_AMOUNTS = [1, 10, 20, 50, 100, 1000, 10000, 100000, 1000000];
+  const EGG_AMOUNTS = [1, 3, 5, 10];
+  const REBIRTH_AMOUNTS = [1, 3, 5, 10, 20];
+
+  function rebirthRequirement(level) {
+    if (level >= MAX_REBIRTHS) return Infinity;
+    if (level === 0) return 5_000;
+    if (level === 1) return 10_000;
+    if (level === 2) return 20_000;
+    if (level === 3) return 25_000;
+    return Math.floor(25_000 * Math.pow(1.15, level - 3));
+  }
+
+  function rebirthTotalCost(level, count) {
+    let total = 0;
+    for (let i = 0; i < count; i++) {
+      const l = level + i;
+      if (l >= MAX_REBIRTHS) break;
+      total += rebirthRequirement(l);
+    }
+    return total;
+  }
+
+  function affordableRebirths(level, count) {
+    let total = 0, done = 0;
+    for (let i = 0; i < count; i++) {
+      const l = level + i;
+      if (l >= MAX_REBIRTHS) break;
+      const req = rebirthRequirement(l);
+      if (total + req > state.score) break;
+      total += req;
+      done++;
+    }
+    return done;
+  }
+
+  const UPGRADES = [
+    { id: 'power', name: '💪 Сила клика',  desc: '+1 к силе клика',   baseCost: 10,  growth: 1.35, type: 'add' },
+    { id: 'auto',  name: '🤖 Автокликер',  desc: '+1 клик в секунду', baseCost: 30,  growth: 1.4,  type: 'add' },
+    { id: 'mega',  name: '⚡ Мега-клик',   desc: '+5 к силе клика',   baseCost: 200, growth: 1.5,  type: 'add' },
+    { id: 'multi', name: '🔁 Мультиклик',  desc: 'за 1 клик считается 3 / 5 / 10 нажатий',
+      type: 'multi', maxLevel: 3,
+      costs: [10_000, 500_000, 10_000_000],
+      values: [3, 5, 10] },
+  ];
+
+  // Яйца — добавил дорогие: до 1B
+  const EGGS = [
+    { id: 'basic',    name: 'Обычное яйцо',      icon: '🥚', cost: 500,         desc: 'Питомцы: обычные–редкие',
+      pool: ['chick', 'cat', 'dog', 'rabbit'] },
+    { id: 'silver',   name: 'Серебряное',        icon: '🥚', cost: 5_000,       desc: 'Питомцы: обычные–эпические',
+      pool: ['cat', 'dog', 'rabbit', 'fox', 'wolf', 'owl'] },
+    { id: 'gold',     name: 'Золотое яйцо',      icon: '🥚', cost: 50_000,      desc: 'Питомцы: редкие–эпические',
+      pool: ['fox', 'wolf', 'owl', 'dragon', 'phoenix'] },
+    { id: 'mythic',   name: 'Мифическое',        icon: '🥚', cost: 1_000_000,   desc: 'Питомцы: эпические–легендарные',
+      pool: ['dragon', 'phoenix', 'unicorn', 'shadow'] },
+    { id: 'divine',   name: 'Божественное',      icon: '✨', cost: 50_000_000,  desc: 'Питомцы: легендарные–мифические',
+      pool: ['unicorn', 'shadow', 'titan', 'leviathan'] },
+    { id: 'cosmic',   name: 'Космическое',       icon: '🌌', cost: 1_000_000_000, desc: 'Питомцы: мифические',
+      pool: ['titan', 'leviathan', 'void', 'god'] },
+  ];
+
+  const PETS = {
+    chick:    { name: 'Цыплёнок',    icon: '🐤', rarity: 'common',    bonus: 2,    weight: 50 },
+    cat:      { name: 'Кот',         icon: '🐱', rarity: 'common',    bonus: 5,    weight: 40 },
+    dog:      { name: 'Пёс',         icon: '🐶', rarity: 'common',    bonus: 8,    weight: 35 },
+    rabbit:   { name: 'Кролик',      icon: '🐰', rarity: 'uncommon',  bonus: 12,   weight: 25 },
+    fox:      { name: 'Лиса',        icon: '🦊', rarity: 'uncommon',  bonus: 18,   weight: 20 },
+    wolf:     { name: 'Волк',        icon: '🐺', rarity: 'rare',      bonus: 30,   weight: 12 },
+    owl:      { name: 'Сова',        icon: '🦉', rarity: 'rare',      bonus: 40,   weight: 10 },
+    dragon:   { name: 'Дракон',      icon: '🐉', rarity: 'epic',      bonus: 75,   weight: 5  },
+    phoenix:  { name: 'Феникс',      icon: '🔥', rarity: 'epic',      bonus: 100,  weight: 4  },
+    unicorn:  { name: 'Единорог',    icon: '🦄', rarity: 'legendary', bonus: 200,  weight: 2  },
+    shadow:   { name: 'Тень',        icon: '👤', rarity: 'legendary', bonus: 300,  weight: 1  },
+    // Новые мифические
+    titan:    { name: 'Титан',       icon: '🗿', rarity: 'mythic',    bonus: 600,  weight: 3  },
+    leviathan:{ name: 'Левиафан',    icon: '🐋', rarity: 'mythic',    bonus: 900,  weight: 2  },
+    void:     { name: 'Пустота',     icon: '🕳️', rarity: 'mythic',    bonus: 1500, weight: 1  },
+    god:      { name: 'Бог',         icon: '👑', rarity: 'mythic',    bonus: 3000, weight: 1  },
+  };
+
+  const RARITY_NAMES = {
+    common: 'Обычный', uncommon: 'Необычный', rare: 'Редкий',
+    epic: 'Эпический', legendary: 'Легендарный', mythic: 'Мифический'
+  };
+
+  const THEMES = {
+    blue:   { name: 'Синий',   bg1: '#22335c', bg2: '#0a0e17', accent: '#3b82f6', accent2: '#6ee7ff', text: '#eaf2ff', muted: '#8fa3c4' },
+    red:    { name: 'Красный', bg1: '#4a1620', bg2: '#140507', accent: '#ef4444', accent2: '#ff8a8a', text: '#ffeaea', muted: '#c99696' },
+    black:  { name: 'Чёрный',  bg1: '#1a1a1a', bg2: '#000000', accent: '#6b7280', accent2: '#d1d5db', text: '#f5f5f5', muted: '#9ca3af' },
+    green:  { name: 'Зелёный', bg1: '#143a26', bg2: '#04100a', accent: '#22c55e', accent2: '#86efac', text: '#eafff2', muted: '#8fbfa2' },
+    purple: { name: 'Фиолет',  bg1: '#2e1a4a', bg2: '#0d0618', accent: '#a855f7', accent2: '#d8b4fe', text: '#f3eaff', muted: '#b39ddb' },
+    orange: { name: 'Оранж',   bg1: '#4a2c10', bg2: '#140a04', accent: '#f97316', accent2: '#fdba74', text: '#fff3e6', muted: '#c9a58a' },
+  };
+
+  // ================= СОСТОЯНИЕ =================
+  let state = {
+    score: 0,
+    totalClicks: 0,
+    levels: { power: 0, auto: 0, mega: 0, multi: 0 },
+    rebirths: 0,
+    theme: 'blue',
+    buyAmount: 1,
+    eggAmount: 1,
+    rebirthAmount: 1,
+    inventory: []
+  };
+
+  try {
+    const saved = JSON.parse(localStorage.getItem('clickerSaveV11'));
+    if (saved) {
+      state.score = typeof saved.score === 'number' ? saved.score : 0;
+      state.totalClicks = saved.totalClicks || 0;
+      state.rebirths = saved.rebirths || 0;
+      state.theme = saved.theme || 'blue';
+      state.buyAmount = saved.buyAmount || 1;
+      state.eggAmount = saved.eggAmount || 1;
+      state.rebirthAmount = saved.rebirthAmount || 1;
+      state.inventory = Array.isArray(saved.inventory) ? saved.inventory : [];
+      for (const u of UPGRADES) state.levels[u.id] = saved.levels?.[u.id] || 0;
+    }
+  } catch (e) {}
+
+  // ================= ПРОИЗВОДНЫЕ =================
+  const rebirthMult = () => 1 + state.rebirths * 0.5;
+
+  const multiClicks = () => {
+    const idx = state.levels.multi;
+    const multiUp = UPGRADES.find(u => u.id === 'multi');
+    if (idx <= 0) return 1;
+    return multiUp.values[Math.min(idx, 3) - 1] || 1;
+  };
+
+  const petBonusPercent = () => {
+    let sum = 0;
+    for (const id of state.inventory) {
+      if (PETS[id]) sum += PETS[id].bonus;
+    }
+    return sum;
+  };
+  const petMultiplier = () => 1 + petBonusPercent() / 100;
+
+  const baseClickPower = () => (1 + state.levels.power * 1 + state.levels.mega * 5) * rebirthMult();
+  const clickPower = () => baseClickPower() * multiClicks() * petMultiplier();
+  const autoPower  = () => (state.levels.auto * 1) * rebirthMult() * petMultiplier();
+
+  function costFor(u, amount) {
+    if (u.type === 'multi') {
+      const lvl = state.levels[u.id];
+      if (lvl >= u.maxLevel) return Infinity;
+      return u.costs[lvl];
+    }
+    const start = state.levels[u.id];
+    let total = 0;
+    for (let i = 0; i < amount; i++) {
+      total += Math.floor(u.baseCost * Math.pow(u.growth, start + i));
+    }
+    return total;
+  }
+
+  function affordableCount(u, amount) {
+    if (u.type === 'multi') {
+      const lvl = state.levels[u.id];
+      if (lvl >= u.maxLevel) return 0;
+      return state.score >= u.costs[lvl] ? 1 : 0;
+    }
+    let total = 0, count = 0;
+    const start = state.levels[u.id];
+    for (let i = 0; i < amount; i++) {
+      const c = Math.floor(u.baseCost * Math.pow(u.growth, start + i));
+      if (total + c > state.score) break;
+      total += c;
+      count++;
+    }
+    return count;
+  }
+
+  function affordableEggs(egg, amount) {
+    return Math.min(amount, Math.floor(state.score / egg.cost));
+  }
+
+  function format(n) {
+    if (!isFinite(n)) return '∞';
+    if (n < 1000) return (Math.round(n * 10) / 10).toString();
+    const units = ['K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc'];
+    let i = -1;
+    while (n >= 1000 && i < units.length - 1) { n /= 1000; i++; }
+    return n.toFixed(2).replace(/\.00$/, '') + units[i];
+  }
+
+  // ================= DOM =================
+  const scoreEl = document.getElementById('score');
+  const subEl   = document.getElementById('sub');
+  const totalClicksEl = document.getElementById('totalClicks');
+  const multiClickEl  = document.getElementById('multiClick');
+  const rebirthLvlEl  = document.getElementById('rebirthLvl');
+  const rebirthMultEl = document.getElementById('rebirthMult');
+  const petBonusEl    = document.getElementById('petBonus');
+
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById(tab.dataset.tab).classList.add('active');
+    });
+  });
+
+  const buyButtonsEl = document.getElementById('buyButtons');
+  BUY_AMOUNTS.forEach(amount => {
+    const btn = document.createElement('button');
+    btn.className = 'buy-amount' + (state.buyAmount === amount ? ' active' : '');
+    btn.textContent = '×' + format(amount);
+    btn.addEventListener('click', () => {
+      state.buyAmount = amount;
+      document.querySelectorAll('#buyButtons .buy-amount').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      update();
+      save();
+    });
+    buyButtonsEl.appendChild(btn);
+  });
+
+  const eggBuyButtonsEl = document.getElementById('eggBuyButtons');
+  EGG_AMOUNTS.forEach(amount => {
+    const btn = document.createElement('button');
+    btn.className = 'buy-amount' + (state.eggAmount === amount ? ' active' : '');
+    btn.textContent = '×' + amount;
+    btn.addEventListener('click', () => {
+      state.eggAmount = amount;
+      document.querySelectorAll('#eggBuyButtons .buy-amount').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      update();
+      save();
+    });
+    eggBuyButtonsEl.appendChild(btn);
+  });
+
+  const rbAmountButtonsEl = document.getElementById('rbAmountButtons');
+  REBIRTH_AMOUNTS.forEach(amount => {
+    const btn = document.createElement('button');
+    btn.className = 'buy-amount' + (state.rebirthAmount === amount ? ' active' : '');
+    btn.textContent = '×' + amount;
+    btn.addEventListener('click', () => {
+      state.rebirthAmount = amount;
+      document.querySelectorAll('#rbAmountButtons .buy-amount').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      update();
+      save();
+    });
+    rbAmountButtonsEl.appendChild(btn);
+  });
+
+  const shopEl = document.getElementById('shop');
+  const els = {};
+  UPGRADES.forEach(u => {
+    const div = document.createElement('div');
+    div.className = 'upgrade';
+    div.innerHTML = `
+      <div>
+        <div class="u-name">${u.name}</div>
+        <div class="u-desc">${u.desc}</div>
+      </div>
+      <div class="u-right">
+        <div class="u-cost"></div>
+        <div class="u-lvl"></div>
+      </div>`;
+    div.addEventListener('click', () => buy(u.id));
+    shopEl.appendChild(div);
+    els[u.id] = div;
+  });
+
+  const eggsEl = document.getElementById('eggs');
+  const eggEls = {};
+  EGGS.forEach(egg => {
+    const div = document.createElement('div');
+    div.className = 'egg';
+    div.innerHTML = `
+      <div class="egg-left">
+        <div class="egg-icon">${egg.icon}</div>
+        <div>
+          <div class="egg-name">${egg.name}</div>
+          <div class="egg-desc">${egg.desc}</div>
+        </div>
+      </div>
+      <div class="egg-cost"></div>`;
+    div.addEventListener('click', () => openEgg(egg.id));
+    eggsEl.appendChild(div);
+    eggEls[egg.id] = div;
+  });
+
+  const invEl = document.getElementById('inventory');
+  const invSummaryEl = document.getElementById('invSummary');
+
+  const rbLevelLabel = document.getElementById('rbLevelLabel');
+  const rbFill       = document.getElementById('rbFill');
+  const rbInfo       = document.getElementById('rbInfo');
+  const rbBtn        = document.getElementById('rbBtn');
+
+  // ================= ТЕМЫ =================
+  const themesEl = document.getElementById('themes');
+  Object.entries(THEMES).forEach(([key, t]) => {
+    const dot = document.createElement('div');
+    dot.className = 'theme-dot' + (state.theme === key ? ' active' : '');
+    dot.title = t.name;
+    dot.style.background = `linear-gradient(135deg, ${t.accent2}, ${t.accent})`;
+    dot.addEventListener('click', () => {
+      state.theme = key;
+      applyTheme();
+      document.querySelectorAll('.theme-dot').forEach(d => d.classList.remove('active'));
+      dot.classList.add('active');
+      save();
+    });
+    themesEl.appendChild(dot);
+  });
+
+  function applyTheme() {
+    const t = THEMES[state.theme] || THEMES.blue;
+    const root = document.documentElement.style;
+    root.setProperty('--bg1', t.bg1);
+    root.setProperty('--bg2', t.bg2);
+    root.setProperty('--accent', t.accent);
+    root.setProperty('--accent2', t.accent2);
+    root.setProperty('--text', t.text);
+    root.setProperty('--muted', t.muted);
+  }
+
+  // ================= ОТРИСОВКА =================
+  function update() {
+    scoreEl.textContent = format(state.score);
+    subEl.textContent = `за клик: ${format(clickPower())} (${multiClicks()}× нажатий) · в секунду: ${format(autoPower())}`;
+    totalClicksEl.textContent = format(state.totalClicks);
+    multiClickEl.textContent = '×' + multiClicks();
+    rebirthLvlEl.textContent = state.rebirths + ' / ' + MAX_REBIRTHS;
+    rebirthMultEl.textContent = '×' + rebirthMult().toFixed(1);
+    petBonusEl.textContent = '+' + petBonusPercent() + '%';
+
+    const amount = state.buyAmount;
+    UPGRADES.forEach(u => {
+      const el = els[u.id];
+      const costEl = el.querySelector('.u-cost');
+      const lvlEl  = el.querySelector('.u-lvl');
+      const lvlNow = state.levels[u.id];
+
+      if (u.type === 'multi') {
+        const maxed = lvlNow >= u.maxLevel;
+        if (maxed) {
+          costEl.textContent = 'MAX';
+          costEl.classList.add('u-max');
+          lvlEl.textContent = `×${u.values[u.maxLevel - 1]} нажатий`;
+          el.classList.add('maxed');
+          el.classList.remove('disabled');
+          return;
+        }
+        el.classList.remove('maxed');
+        costEl.classList.remove('u-max');
+        const cost = u.costs[lvlNow];
+        const nextVal = u.values[lvlNow];
+        costEl.textContent = format(cost) + ' 🪙';
+        lvlEl.textContent = `→ ×${nextVal} нажатий`;
+        el.classList.toggle('disabled', state.score < cost);
+        return;
+      }
+
+      const totalCost = costFor(u, amount);
+      const canBuy = affordableCount(u, amount);
+
+      costEl.textContent = format(totalCost) + ' 🪙';
+      if (amount === 1) {
+        lvlEl.textContent = 'ур. ' + lvlNow;
+      } else {
+        lvlEl.textContent = `ур. ${lvlNow} → ${lvlNow + amount}` + (canBuy < amount ? ` (хватит на ${canBuy})` : '');
+      }
+      el.classList.toggle('disabled', canBuy === 0);
+    });
+
+    const eggAmount = state.eggAmount;
+    EGGS.forEach(egg => {
+      const el = eggEls[egg.id];
+      const canBuy = affordableEggs(egg, eggAmount);
+      const totalCost = egg.cost * eggAmount;
+      const costEl = el.querySelector('.egg-cost');
+
+      if (eggAmount === 1) {
+        costEl.innerHTML = format(egg.cost) + ' 🪙';
+      } else {
+        costEl.innerHTML = format(totalCost) + ' 🪙<small>хватит на ' + canBuy + ' шт.</small>';
+      }
+      el.classList.toggle('disabled', canBuy === 0);
+    });
+
+    renderInventory();
+
+    const rbWant = state.rebirthAmount;
+    const rbLevel = state.rebirths;
+
+    if (rbLevel >= MAX_REBIRTHS) {
+      rbFill.style.width = '100%';
+      rbLevelLabel.textContent = '(максимум)';
+      rbInfo.innerHTML = `Достигнут максимум перерождений — <b>${MAX_REBIRTHS}</b>. Ты легенда! 🏆`;
+      rbBtn.disabled = true;
+      rbBtn.textContent = 'Максимум';
+    } else {
+      const actualCount = Math.min(rbWant, MAX_REBIRTHS - rbLevel);
+      const totalCost = rebirthTotalCost(rbLevel, actualCount);
+      const canDo = affordableRebirths(rbLevel, rbWant);
+
+      const nextReq = rebirthRequirement(rbLevel);
+      const progress = Math.min(1, state.score / nextReq);
+      rbFill.style.width = (progress * 100) + '%';
+
+      rbLevelLabel.textContent = `(${rbLevel + 1}-е)`;
+
+      const multAfter = 1 + (rbLevel + actualCount) * 0.5;
+      if (actualCount === 1) {
+        rbInfo.innerHTML = `Нужно накопить: <b>${format(totalCost)}</b><br>Сейчас: <b>${format(state.score)}</b> (${(progress * 100).toFixed(1)}%)<br>После: <b>×${multAfter.toFixed(1)}</b> множитель`;
+      } else {
+        rbInfo.innerHTML = `Сделать перерождений: <b>${actualCount}</b> шт.<br>Нужно всего: <b>${format(totalCost)}</b><br>Сейчас: <b>${format(state.score)}</b><br>Хватит на: <b>${canDo}</b> шт.<br>После: <b>×${multAfter.toFixed(1)}</b> множитель`;
+      }
+
+      rbBtn.disabled = canDo === 0;
+      if (canDo === 0) {
+        rbBtn.textContent = 'Недостаточно очков';
+      } else if (canDo < actualCount) {
+        rbBtn.textContent = `✨ Переродиться ×${canDo} (из ${actualCount})`;
+      } else {
+        rbBtn.textContent = actualCount === 1 ? '✨ Переродиться' : `✨ Переродиться ×${actualCount}`;
+      }
+    }
+  }
+
+  // ================= ИНВЕНТАРЬ =================
+  function renderInventory() {
+    invSummaryEl.innerHTML = `Питомцев: <b>${state.inventory.length}</b> · Бонус к кликам: <b>+${petBonusPercent()}%</b>`;
+
+    if (state.inventory.length === 0) {
+      invEl.innerHTML = `<div class="inv-empty">Пока пусто. Открой яйцо во вкладке «Яйца» 🥚</div>`;
+      return;
+    }
+
+    const counts = {};
+    for (const id of state.inventory) counts[id] = (counts[id] || 0) + 1;
+
+    invEl.innerHTML = '';
+    const grid = document.createElement('div');
+    grid.className = 'inv-grid';
+
+    Object.entries(counts).forEach(([id, count]) => {
+      const p = PETS[id];
+      if (!p) return;
+      const div = document.createElement('div');
+      div.className = 'pet ' + p.rarity;
+      div.innerHTML = `
+        <div class="pet-icon">${p.icon}</div>
+        <div class="pet-name">${p.name}${count > 1 ? ' ×' + count : ''}</div>
+        <div class="pet-bonus">+${p.bonus}% к кликам</div>
+        <div class="pet-rarity">${RARITY_NAMES[p.rarity]}</div>`;
+      grid.appendChild(div);
+    });
+
+    invEl.appendChild(grid);
+  }
+
+  // ================= ЯЙЦА =================
+  function openEgg(eggId) {
+    const egg = EGGS.find(e => e.id === eggId);
+    if (!egg) return;
+
+    const want = state.eggAmount;
+    const canBuy = affordableEggs(egg, want);
+    if (canBuy === 0) return;
+
+    state.score -= egg.cost * canBuy;
+
+    const opened = [];
+    for (let i = 0; i < canBuy; i++) {
+      const pool = egg.pool.map(id => PETS[id]).filter(Boolean);
+      const totalWeight = pool.reduce((s, p) => s + p.weight, 0);
+      let r = Math.random() * totalWeight;
+      let chosen = pool[0];
+      for (const p of pool) {
+        r -= p.weight;
+        if (r <= 0) { chosen = p; break; }
+      }
+      const chosenId = Object.keys(PETS).find(k => PETS[k] === chosen);
+      state.inventory.push(chosenId);
+      opened.push(chosenId);
+    }
+
+    if (canBuy === 1) {
+      const p = PETS[opened[0]];
+      setTimeout(() => {
+        alert(`${egg.icon} Из яйца вылупился:\n\n${p.icon} ${p.name}\n${RARITY_NAMES[p.rarity]} · +${p.bonus}% к кликам`);
+      }, 50);
+    } else {
+      const counts = {};
+      for (const id of opened) counts[id] = (counts[id] || 0) + 1;
+      const lines = Object.entries(counts).map(([id, c]) => {
+        const p = PETS[id];
+        return `${p.icon} ${p.name} ×${c} (${RARITY_NAMES[p.rarity]}, +${p.bonus}%)`;
+      });
+      setTimeout(() => {
+        alert(`${egg.icon} Открыто ${canBuy} яиц:\n\n${lines.join('\n')}`);
+      }, 50);
+    }
+
+    update();
+    save();
+  }
+
+  // ================= ДЕЙСТВИЯ =================
+  function buy(id) {
+    const u = UPGRADES.find(x => x.id === id);
+
+    if (u.type === 'multi') {
+      const lvl = state.levels[u.id];
+      if (lvl >= u.maxLevel) return;
+      const cost = u.costs[lvl];
+      if (state.score < cost) return;
+      state.score -= cost;
+      state.levels[u.id]++;
+      update();
+      save();
+      return;
+    }
+
+    const amount = state.buyAmount;
+    const canBuy = affordableCount(u, amount);
+    if (canBuy === 0) return;
+
+    const totalCost = costFor(u, canBuy);
+    state.score -= totalCost;
+    state.levels[id] += canBuy;
+
+    update();
+    save();
+  }
+
+  const clickBtn = document.getElementById('clickBtn');
+  const clickArea = document.getElementById('clickArea');
+
+  function doClick(e) {
+    const gain = clickPower();
+    const clicks = multiClicks();
+
+    state.score += gain;
+    state.totalClicks += clicks;
+
+    const rect = clickArea.getBoundingClientRect();
+    const cx = (e.clientX ?? rect.left + rect.width / 2) - rect.left;
+    const cy = (e.clientY ?? rect.top + rect.height / 2) - rect.top;
+
+    const span = document.createElement('span');
+    span.className = 'float';
+    span.textContent = '+' + format(gain);
+    span.style.left = cx + 'px';
+    span.style.top  = cy + 'px';
+    clickArea.appendChild(span);
+    setTimeout(() => span.remove(), 800);
+
+    scoreEl.classList.add('bump');
+    setTimeout(() => scoreEl.classList.remove('bump'), 100);
+
+    update();
+  }
+
+  clickBtn.addEventListener('pointerdown', doClick);
+
+  setInterval(() => {
+    const inc = autoPower() * 0.1;
+    if (inc > 0) state.score += inc;
+    update();
+  }, 100);
+
+  rbBtn.addEventListener('click', () => {
+    const rbLevel = state.rebirths;
+    if (rbLevel >= MAX_REBIRTHS) return;
+
+    const want = state.rebirthAmount;
+    const canDo = affordableRebirths(rbLevel, want);
+    if (canDo === 0) return;
+
+    const totalCost = rebirthTotalCost(rbLevel, canDo);
+    if (!confirm(`Переродиться ×${canDo}? Спишется ${format(totalCost)} очков.\nМножитель станет ×${(1 + (rbLevel + canDo) * 0.5).toFixed(1)}.\nУлучшения сбросятся, питомцы и нажатия сохранятся.`)) return;
+
+    state.score -= totalCost;
+    state.rebirths += canDo;
+    state.levels = { power: 0, auto: 0, mega: 0, multi: 0 };
+    update();
+    save();
+  });
+
+  // ================= СОХРАНЕНИЕ =================
+  function save() {
+    try {
+      localStorage.setItem('clickerSaveV11', JSON.stringify(state));
+    } catch (e) {}
+  }
+  setInterval(save, 3000);
+  window.addEventListener('beforeunload', save);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    if (!confirm('Точно сбросить ВЕСЬ прогресс (включая перерождения и питомцев)?')) return;
+    state = { score: 0, totalClicks: 0, levels: { power: 0, auto: 0, mega: 0, multi: 0 }, rebirths: 0, theme: state.theme, buyAmount: state.buyAmount, eggAmount: state.eggAmount, rebirthAmount: state.rebirthAmount, inventory: [] };
+    save();
+    update();
+  });
+
+  // ================= ЧИТ-ПАНЕЛЬ =================
+  const cheatOverlay = document.getElementById('cheatOverlay');
+  document.getElementById('cheatBtn').addEventListener('click', () => cheatOverlay.classList.add('open'));
+  document.getElementById('cheatClose').addEventListener('click', () => cheatOverlay.classList.remove('open'));
+  cheatOverlay.addEventListener('click', (e) => {
+    if (e.target === cheatOverlay) cheatOverlay.classList.remove('open');
+  });
+
+  document.getElementById('cheatSetScore').addEventListener('click', () => {
+    const v = parseFloat(document.getElementById('cheatScore').value);
+    if (!isNaN(v) && v >= 0) { state.score = v; update(); save(); }
+  });
+  document.getElementById('cheatAddScore').addEventListener('click', () => {
+    state.score += 1_000_000; update(); save();
+  });
+  document.getElementById('cheatAddClicks').addEventListener('click', () => {
+    state.totalClicks += 10_000; update(); save();
+  });
+  document.getElementById('cheatZeroScore').addEventListener('click', () => {
+    state.score = 0; update(); save();
+  });
+
+  document.getElementById('cheatSetPower').addEventListener('click', () => {
+    const v = parseInt(document.getElementById('cheatPower').value, 10);
+    if (!isNaN(v) && v >= 0) { state.levels.power = v; update(); save(); }
+  });
+  document.getElementById('cheatMaxAll').addEventListener('click', () => {
+    state.levels.power = 1000;
+    state.levels.auto = 1000;
+    state.levels.mega = 1000;
+    state.levels.multi = 3;
+    update(); save();
+  });
+
+  document.getElementById('cheatSetRebirths').addEventListener('click', () => {
+    let v = parseInt(document.getElementById('cheatRebirths').value, 10);
+    if (!isNaN(v)) {
+      v = Math.max(0, Math.min(MAX_REBIRTHS, v));
+      state.rebirths = v;
+      update(); save();
+    }
+  });
+  document.getElementById('cheatMaxRebirths').addEventListener('click', () => {
+    state.rebirths = MAX_REBIRTHS;
+    update(); save();
+  });
+
+  document.getElementById('cheatGiveAllPets').addEventListener('click', () => {
+    for (const id of Object.keys(PETS)) {
+      state.inventory.push(id);
+    }
+    update(); save();
+  });
+  document.getElementById('cheatClearPets').addEventListener('click', () => {
+    state.inventory = [];
+    update(); save();
+  });
+
+  document.getElementById('cheatSaveNow').addEventListener('click', () => {
+    save();
+    alert('Сохранено!');
+  });
+  document.getElementById('cheatFullReset').addEventListener('click', () => {
+    if (!confirm('Полный сброс ВСЕГО (очки, улучшения, перерождения, питомцы)?')) return;
+    state = { score: 0, totalClicks: 0, levels: { power: 0, auto: 0, mega: 0, multi: 0 }, rebirths: 0, theme: state.theme, buyAmount: state.buyAmount, eggAmount: state.eggAmount, rebirthAmount: state.rebirthAmount, inventory: [] };
+    save(); update();
+  });
+
+  // ================= СТАРТ =================
+  applyTheme();
+  update();
+</script>
+</body>
+</html>
